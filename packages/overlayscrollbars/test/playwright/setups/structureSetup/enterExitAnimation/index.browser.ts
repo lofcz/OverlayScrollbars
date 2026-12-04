@@ -1,5 +1,6 @@
 import '~/index.scss';
 import './index.scss';
+import './handleEnvironment';
 import { OverlayScrollbars } from '~/overlayscrollbars';
 import { dataAttributeViewport, dataValueViewportNoContent } from '~/classnames';
 import { ScrollbarsHidingPlugin } from '~/plugins';
@@ -12,6 +13,8 @@ import { mountApp } from './app/.build/app';
 if (!OverlayScrollbars.env().scrollbarsHiding) {
   OverlayScrollbars.plugin(ScrollbarsHidingPlugin);
 }
+
+window.OverlayScrollbars = OverlayScrollbars;
 
 mountApp(document.querySelector('#app'));
 
@@ -95,6 +98,17 @@ startBtn.addEventListener('click', async () => {
         `${errors.length} Errors ${errors.map((error) => error.message).join('\r\n')}`
       );
     }
+
+    insertBtn.click();
+    await timeout(300);
+
+    const scrollCoordinates = OverlayScrollbars(target)!.state().scrollCoordinates;
+    const scrollCoordinatesSum =
+      scrollCoordinates.start.x +
+      scrollCoordinates.start.y +
+      scrollCoordinates.end.x +
+      scrollCoordinates.end.y;
+    should.ok(scrollCoordinatesSum !== 0, 'ScrollCoordinates are not correct');
 
     setTestResult(true);
   } catch (exception) {

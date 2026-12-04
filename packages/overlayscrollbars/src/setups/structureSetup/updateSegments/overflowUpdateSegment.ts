@@ -15,7 +15,6 @@ import {
   mathMax,
   getWindowSize,
   addRemoveAttrClass,
-  capitalizeFirstLetter,
   setStyles,
   strVisible,
   strHidden,
@@ -36,6 +35,7 @@ import {
   concat,
   deduplicateArray,
   isString,
+  noop,
 } from '../../../support';
 import { getEnvironment } from '../../../environment';
 import {
@@ -43,10 +43,10 @@ import {
   dataValueNoClipping,
   dataValueViewportScrollbarHidden,
   dataAttributePadding,
-  dataValueViewportOverflowXPrefix,
-  dataValueViewportOverflowYPrefix,
   dataValueViewportNoContent,
   dataValueViewportMeasuring,
+  dataValueViewportContentOverflow,
+  dataValueViewportNoScrollbars,
 } from '../../../classnames';
 import { getStaticPluginModuleInstance, scrollbarsHidingPluginName } from '../../../plugins';
 import {
@@ -55,6 +55,7 @@ import {
   overflowBehaviorToOverflowStyle,
   overflowCssValueToOverflowStyle,
   overflowIsVisible,
+  createViewportOverflowStyleClassName,
 } from '../structureSetup.utils';
 import { OverflowBehavior } from '../../../options';
 
@@ -124,7 +125,8 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
     const skipFlowDirectionCheck = !keys(flowDirectionStyles).length;
     const flowDirectionStylesIndicateNonDefaultFlowDirection = flowDirectionStylesComingFromOptions
       ? true
-      : flowDirectionStyleArr.some((styleName) => {
+      : // fixes: https://github.com/KingSora/OverlayScrollbars/issues/756
+        flowDirectionStyleArr.some((styleName) => {
           const styleValue = flowDirectionStyles[styleName];
           return isString(styleValue) && flowDirectionCanBeNonDefaultMap[styleName](styleValue);
         });
@@ -169,7 +171,8 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
       x: 0,
       y: 0,
     });
-    removeNoContent();
+
+    const removeContentOverflow = _viewportAddRemoveClass(dataValueViewportContentOverflow, true);
 
     const _start = getElementScroll(_scrollOffsetElement);
     const scrollSize = getScrollSize(_scrollOffsetElement);
@@ -208,6 +211,10 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
           ? positiveScroll.y
           : negativeScroll.y,
     };
+
+    removeNoContent();
+    removeContentOverflow();
+
     scrollElementTo(_scrollOffsetElement, originalScrollOffset);
     rAF(() => removeScrollBlock());
 
@@ -331,16 +338,6 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
     scrollbarsHidingPluginName
   );
 
-  const createViewportOverflowStyleClassName = (
-    overflowStyle: OverflowStyle,
-    isHorizontal?: boolean
-  ) => {
-    const prefix = isHorizontal
-      ? dataValueViewportOverflowXPrefix
-      : dataValueViewportOverflowYPrefix;
-    return `${prefix}${capitalizeFirstLetter(overflowStyle)}`;
-  };
-
   return (
     { _checkOption, _observersUpdateHints, _observersState, _force },
     { _paddingStyleChanged }
@@ -394,6 +391,9 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
         setMeasuringMode(true);
       }
 
+      const removeViewportNoScrollbars = _viewportIsTarget
+        ? _viewportAddRemoveClass(dataValueViewportNoScrollbars, true)
+        : noop;
       const redoViewportArrange = _undoViewportArrange && _undoViewportArrange();
 
       const [sizeFraction] = (sizeFractionCache = updateSizeFraction(_force));
@@ -421,6 +421,7 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
         ),
       };
 
+      removeViewportNoScrollbars();
       if (redoViewportArrange) {
         redoViewportArrange();
       }
@@ -436,7 +437,7 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
     const [overflowAmount, overflowAmountChanged] = overflowAmuntCache;
     const [viewportScrollSize, viewportScrollSizeChanged] = viewportScrollSizeCache;
     const [sizeFraction, sizeFractionChanged] = sizeFractionCache;
-    const [hasOverflow /*, hasOverflowChanged */] = updateHasOverflowCache({
+    const [hasOverflow] = updateHasOverflowCache({
       x: overflowAmount.w > 0,
       y: overflowAmount.h > 0,
     });
@@ -464,20 +465,13 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
       _force
     );
     const adjustMeasuredScrollCoordinates =
-      _directionChanged ||
-      _appear ||
-      flowDirectionStylesChanged ||
-      // Lets try to omit hasOverflowChanged here in favor of performance and:
-      // https://github.com/KingSora/OverlayScrollbars/issues/756
-      // hasOverflowChanged ||
-      _force;
+      _directionChanged || _appear || flowDirectionStylesChanged || _force;
     const [scrollCoordinates, scrollCoordinatesChanged] = adjustMeasuredScrollCoordinates
       ? updateMeasuredScrollCoordinates(
           getMeasuredScrollCoordinates(flowDirectionStyles, !!flowDirectionStylesOption),
           _force
         )
       : getCurrentMeasuredScrollCoordinates();
-
     let viewportOverflowStyle = getViewportOverflowStyle(hasOverflow, overflow);
 
     setMeasuringMode(false);
