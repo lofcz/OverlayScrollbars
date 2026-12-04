@@ -2,7 +2,12 @@ import type { Options, OptionsCheckFn, OptionsDebounceValue } from '../../option
 import type { ScrollbarsHidingPlugin } from '../../plugins';
 import type { SizeObserverCallbackParams } from '../../observers';
 import type { StructureSetupElementsObj } from '../structureSetup/structureSetup.elements';
-import type { Setup, SetupUpdateInfo, StructureSetupState } from '../../setups';
+import type {
+  Setup,
+  SetupUpdateInfo,
+  SetupsInstanceState,
+  StructureSetupState,
+} from '../../setups';
 import type { CacheValues, DebounceLeading, DebounceTiming, WH } from '../../support';
 import type { DeepReadonly, PlainObject } from '../../typings';
 import { defaultOptionsUpdateDebounceEnv, defaultOptionsUpdateDebounceEvent } from '../../options';
@@ -69,6 +74,7 @@ export const createObserversSetup = (
   structureSetupElements: DeepReadonly<StructureSetupElementsObj>,
   structureSetupState: DeepReadonly<StructureSetupState>,
   getCurrentOption: OptionsCheckFn<Options>,
+  instanceState: DeepReadonly<SetupsInstanceState>,
   onObserversUpdated: (updateHints: DeepReadonly<ObserversSetupUpdateHints>) => void
 ): ObserversSetup => {
   // latest debounce options
@@ -81,6 +87,8 @@ export const createObserversSetup = (
   let destroyContentMutationObserver: (() => void) | undefined;
   let prevContentRect: DOMRectReadOnly | undefined;
   let prevDirectionIsRTL: boolean | undefined;
+  // whether the content could have changed its size since it was measured the last time
+  let contentSizeCheckPending = false;
   const hostSelector = `[${dataAttributeHost}]`;
 
   // TODO: observer textarea attrs if textarea
@@ -104,7 +112,7 @@ export const createObserversSetup = (
     let currDebounceTiming: DebounceTiming;
     let currMaxDebounceTiming: DebounceTiming;
     let currDebounceLeading: DebounceLeading;
-    const debouncedFn = debounce(onObserversUpdated, {
+    const debouncedFn = debounce(onObserversUpdateDue, {
       _debounceTiming: () => currDebounceTiming,
       _maxDebounceTiming: () => currMaxDebounceTiming,
       _leading: () => currDebounceLeading,
@@ -200,13 +208,41 @@ export const createObserversSetup = (
       };
     }
   );
-  const onObserversUpdatedDebounced = createDebouncedObservesUpdate();
   const setDirection = (updateHints: ObserversSetupUpdateHints) => {
     const newDirectionIsRTL = getDirectionIsRTL(_target);
-    assignDeep(updateHints, { _directionChanged: prevDirectionIsRTL !== newDirectionIsRTL });
+    assignDeep(updateHints, {
+      // a change which is known already stays known
+      _directionChanged: updateHints._directionChanged || prevDirectionIsRTL !== newDirectionIsRTL,
+    });
     assignDeep(state, { _directionIsRTL: newDirectionIsRTL });
     prevDirectionIsRTL = newDirectionIsRTL;
   };
+  /**
+   * Runs when a debounced update is due.
+   * Everything that reads from the document is read here, once for all the changes which were
+   * collected since: measuring the content forces the browser to update styles and layout, and
+   * the observers report changes far more often than the result of the measurement can change.
+   */
+  function onObserversUpdateDue(updateHints: ObserversSetupUpdateHints) {
+    // a sleeping instance reads nothing: the pending check is made when it wakes up
+    if (instanceState._sleeping) {
+      return;
+    }
+
+    const dueUpdateHints: ObserversSetupUpdateHints = assignDeep({}, updateHints);
+
+    if (contentSizeCheckPending) {
+      contentSizeCheckPending = false;
+      dueUpdateHints._contentMutation = updateContentSizeCache()[1];
+    }
+
+    setDirection(dueUpdateHints);
+
+    if (keys(dueUpdateHints).some((key) => dueUpdateHints[key as keyof typeof dueUpdateHints])) {
+      onObserversUpdated(dueUpdateHints);
+    }
+  }
+  const onObserversUpdatedDebounced = createDebouncedObservesUpdate();
   const onTrinsicChanged = (
     heightIntrinsicCache: CacheValues<boolean>,
     fromRecords?: true
@@ -225,28 +261,32 @@ export const createObserversSetup = (
     return updateHints;
   };
   const onSizeChanged = ({ _sizeChanged, _appear }: SizeObserverCallbackParams) => {
-    // only don't debounce appear since it shouldn't happen that frequently
-    const updateFn = _appear ? onObserversUpdated : onObserversUpdatedDebounced;
     const updateHints: ObserversSetupUpdateHints = {
       _sizeChanged: _sizeChanged || _appear,
       _appear,
     };
 
-    setDirection(updateHints);
-    updateFn(updateHints, debounceResize);
+    // only don't debounce appear since it shouldn't happen that frequently
+    if (_appear) {
+      setDirection(updateHints);
+      onObserversUpdated(updateHints);
+    } else {
+      onObserversUpdatedDebounced(updateHints, debounceResize);
+    }
   };
   const onContentMutation = (
     contentChangedThroughEvent: boolean,
     fromRecords?: true
   ): ObserversSetupUpdateHints => {
-    const [, _contentMutation] = updateContentSizeCache();
-    const updateHints: ObserversSetupUpdateHints = {
-      _contentMutation,
-    };
+    const updateHints: ObserversSetupUpdateHints = {};
 
-    setDirection(updateHints);
-
-    if (_contentMutation && !fromRecords) {
+    if (fromRecords) {
+      contentSizeCheckPending = false;
+      updateHints._contentMutation = updateContentSizeCache()[1];
+      setDirection(updateHints);
+    } else {
+      // the content is measured when the debounced update is due, not for each mutation
+      contentSizeCheckPending = true;
       onObserversUpdatedDebounced(
         updateHints,
         contentChangedThroughEvent ? debounceEvent : debounceMutation
@@ -264,9 +304,9 @@ export const createObserversSetup = (
       _hostMutation: targetStyleChanged,
     };
 
-    setDirection(updateHints);
-
-    if (targetStyleChanged && !fromRecords) {
+    if (fromRecords) {
+      setDirection(updateHints);
+    } else if (targetStyleChanged) {
       onObserversUpdatedDebounced(updateHints, debounceMutation);
     }
     /*
@@ -317,11 +357,8 @@ export const createObserversSetup = (
       const destroyTrinsicObserver = constructTrinsicObserver && constructTrinsicObserver();
       const destroyHostMutationObserver = constructHostMutationObserver();
       const removeResizeListener = env._addResizeListener((_scrollbarSizeChanged) => {
-        const [, _contentMutation] = updateContentSizeCache();
-        onObserversUpdatedDebounced(
-          { _scrollbarSizeChanged, _contentMutation, _sizeChanged: _isBody },
-          debounceEnv
-        );
+        contentSizeCheckPending = true;
+        onObserversUpdatedDebounced({ _scrollbarSizeChanged, _sizeChanged: _isBody }, debounceEnv);
       });
 
       return () => {
@@ -429,8 +466,10 @@ export const createObserversSetup = (
           assignDeep(updateHints, onTrinsicChanged(trinsicUpdateResult[0], takeRecords));
         }
 
-        if (contentUpdateResult) {
-          assignDeep(updateHints, onContentMutation(contentUpdateResult[0], takeRecords));
+        // a check which waits for its debounced update is made now as well:
+        // who asks for an update gets the current content size
+        if (contentUpdateResult || contentSizeCheckPending) {
+          assignDeep(updateHints, onContentMutation(false, takeRecords));
         }
       }
 

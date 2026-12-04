@@ -756,6 +756,10 @@ describe('overlayscrollbars', () => {
         window.dispatchEvent(new Event('resize'));
         expect(updated).toHaveBeenCalledTimes(1);
 
+        // the content is measured once when the debounced update is due
+        // @ts-ignore
+        instance.elements().viewport.scrollHeight = 400;
+
         vi.runAllTimers();
 
         expect(updated).toHaveBeenCalledTimes(2); // should be 2 if something changes
