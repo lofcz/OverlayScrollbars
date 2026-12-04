@@ -1,0 +1,63 @@
+name: Release
+
+# Publishes the fork's packages to npm: @lofcz/overlayscrollbars and @lofcz/overlayscrollbars-react.
+# The versions come from the package.json files; a version which is on npm already is skipped.
+# Authentication: npm trusted publishing (OIDC) for this workflow, or the NPM_TOKEN secret if it is set.
+# Runs for a pushed tag `lofcz-v<version>` (the default branch mirrors upstream and does not have this file).
+on:
+  push:
+    tags:
+      - 'lofcz-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: release
+
+jobs:
+  release:
+    name: Publish to npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      OS_PUBLISH_NAME: '@lofcz/overlayscrollbars'
+      OS_PUBLISH_REPOSITORY: https://github.com/lofcz/OverlayScrollbars.git
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v6
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      # trusted publishing needs npm 11.5.1 or newer
+      - name: Update npm
+        run: npm install -g npm@11
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build:os && npm run build:react
+      - name: Run Unit Tests
+        run: npm run vitest:dom --workspace=overlayscrollbars && npm run vitest:node --workspace=overlayscrollbars
+      - name: Use the npm token if there is one
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" >> "$HOME/.npmrc"
+          fi
+      - name: Publish
+        run: |
+          publish() {
+            name=$(node -p "require('./$1/package.json').name")
+            version=$(node -p "require('./$1/package.json').version")
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "$name@$version is on npm already"
+            else
+              npm publish "./$1" --access public
+            fi
+          }
+          publish packages/overlayscrollbars/dist
+          publish packages/overlayscrollbars-react/dist

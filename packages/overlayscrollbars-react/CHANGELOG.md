@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.9
+
+This version exists in the `@lofcz/overlayscrollbars-react` fork only.
+
+### Improvements
+
+- `OverlayScrollbarsComponent` renders the viewport and the content as two elements, and contains the fix of `0.5.8`.
+
 ## 0.5.8
 
 ### Bug Fixes

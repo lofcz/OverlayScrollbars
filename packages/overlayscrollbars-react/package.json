@@ -1,7 +1,7 @@
 {
   "name": "@lofcz/overlayscrollbars-react",
   "type": "module",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "description": "OverlayScrollbars for React.",
   "author": "Rene Haas | KingSora",
   "license": "MIT",

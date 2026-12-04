@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.18.0
+
+This version exists in the `@lofcz/overlayscrollbars` fork only.
+
+### Improvements
+
+- The setup of an instance no longer appends elements which are at their place in the structure already. Passing `elements.viewport` and `elements.content` took the whole content out of the document and put it back three times: styles and layout of everything inside were thrown away, running animations restarted and the focus was lost.
+- The setup focuses the previously focused element again only if it lost the focus, and restores the scroll offset only if there is one. Both forced the browser to update styles and layout.
+- The content is measured when the debounced update is due (`update.debounce`, by default the next animation frame) instead of inside every `MutationObserver` callback. An explicit `instance.update()` makes a pending measurement right away, and a sleeping instance measures nothing until it wakes up.
+- The custom properties `--os-viewport-overflow-x`, `--os-viewport-overflow-y`, `--os-vaw` and `--os-vah` are registered as not inherited: a change restyles the viewport instead of every element inside it.
+- The "no content" mode of the viewport is the attribute `data-overlayscrollbars-viewport-nocontent` instead of the value `noContent` of `data-overlayscrollbars-viewport`. Its styles select all children of the viewport, which made every change of the viewport attribute recalculate the styles of the whole content.
+
+### Breaking Changes
+
+- The stylesheet and the script of this version belong together: a stylesheet of an older version does not know the `data-overlayscrollbars-viewport-nocontent` attribute.
+
 ## 2.17.1
 
 ### Bug Fixes

@@ -62,7 +62,7 @@
   "scripts": {
     "test": "run-s test:*",
     "test:os": "npm run test --workspace=overlayscrollbars",
-    "test:react": "npm run test --workspace=overlayscrollbars-react",
+    "test:react": "npm run test --workspace=packages/overlayscrollbars-react",
     "test:vue": "npm run test --workspace=overlayscrollbars-vue",
     "test:ngx": "npm run test --workspace=overlayscrollbars-ngx",
     "test:svelte": "npm run test --workspace=overlayscrollbars-svelte",
@@ -72,7 +72,7 @@
     "e2e:os:dev": "npm run e2e:dev --workspace=overlayscrollbars",
     "build": "run-s build:*",
     "build:os": "npm run build --workspace=overlayscrollbars",
-    "build:react": "npm run build --workspace=overlayscrollbars-react",
+    "build:react": "npm run build --workspace=packages/overlayscrollbars-react",
     "build:vue": "npm run build --workspace=overlayscrollbars-vue",
     "build:ngx": "npm run build --workspace=overlayscrollbars-ngx",
     "build:svelte": "npm run build --workspace=overlayscrollbars-svelte",

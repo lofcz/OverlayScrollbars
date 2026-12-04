@@ -5,6 +5,10 @@ import createRollupConfig from '@~local/rollup';
 import pkg from './package.json' with { type: 'json' };
 
 const { devDependencies, peerDependencies, version } = pkg;
+// The workspace package is named `overlayscrollbars`, which is what the other packages depend on.
+// A release of the fork sets the name it is published under, e.g. `@lofcz/overlayscrollbars`.
+const publishName = process.env.OS_PUBLISH_NAME;
+const publishRepository = process.env.OS_PUBLISH_REPOSITORY;
 const banner = `OverlayScrollbars
 Version: ${version}
 
@@ -35,14 +39,14 @@ export default [
         keywords,
       }) => {
         return {
-          name,
+          name: publishName || name,
           version: v,
           description,
           author,
           license,
           homepage,
           bugs,
-          repository,
+          repository: publishRepository ? { ...repository, url: publishRepository } : repository,
           keywords,
           main: 'overlayscrollbars.cjs.js',
           module: 'overlayscrollbars.esm.js',
