@@ -107,7 +107,12 @@ const createEventContentChange = (
     if (map && eventContentChange) {
       const eventElmList = eventContentChange.map((item) => {
         const [selector, eventNames] = item || [];
-        const elements = eventNames && selector ? (getElements || find)(selector, target) : [];
+        const elements =
+          eventNames && selector
+            ? is(target, selector)
+              ? push([target], (getElements || find)(selector, target))
+              : (getElements || find)(selector, target)
+            : [];
         return [elements, eventNames] as const;
       });
 
