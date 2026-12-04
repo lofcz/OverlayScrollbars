@@ -21,6 +21,7 @@ import {
   addRemoveAttrClass,
   setAttrs,
   getAttr,
+  hasAttr,
   isBodyElement,
   getFocusedElement,
   wnd,
@@ -229,7 +230,14 @@ export const createStructureSetupElements = (
     );
     setAttrs(_host, dataAttributeHost, viewportIsTarget ? '' : dataValueHostIsHost);
     setAttrs(_padding, dataAttributePadding, '');
-    setAttrs(_viewport, dataAttributeViewport, '');
+    // A viewport attribute which is in the markup already keeps its values. Markup which is
+    // rendered with the structure attributes and the overflow the viewport is expected to have,
+    // e.g. `data-overlayscrollbars-viewport="scrollbarHidden overflowXHidden overflowYScroll"`,
+    // has its final styles and layout before the instance exists: the setup changes neither,
+    // and until then the viewport scrolls natively with its scrollbars hidden.
+    if (!hasAttr(_viewport, dataAttributeViewport)) {
+      setAttrs(_viewport, dataAttributeViewport, '');
+    }
     setAttrs(_content, dataAttributeContent, '');
 
     if (!viewportIsTarget) {

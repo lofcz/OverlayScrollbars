@@ -246,6 +246,49 @@ describe('overlayscrollbars', () => {
       });
     });
 
+    describe('markup rendered with the structure', () => {
+      test('keeps the elements in place and the values of the viewport attribute', () => {
+        const host = document.createElement('div');
+        const viewport = document.createElement('div');
+        const content = document.createElement('div');
+        const child = document.createElement('p');
+
+        host.setAttribute('data-overlayscrollbars', 'host');
+        viewport.setAttribute('data-overlayscrollbars-viewport', 'scrollbarHidden keptValue');
+        content.setAttribute('data-overlayscrollbars-content', '');
+        content.append(child);
+        viewport.append(content);
+        host.append(viewport);
+        bodyElm.append(host);
+
+        const moved: Node[] = [];
+        const observer = new MutationObserver((records) => {
+          records.forEach((record) => {
+            record.removedNodes.forEach((node) => moved.push(node));
+          });
+        });
+        observer.observe(host, { childList: true, subtree: true });
+
+        const instance = OverlayScrollbars({ target: host, elements: { viewport, content } }, {});
+        const records = observer.takeRecords();
+        records.forEach((record) => record.removedNodes.forEach((node) => moved.push(node)));
+        observer.disconnect();
+
+        // nothing which was at its place was taken out of the document
+        expect(moved).toEqual([]);
+        expect(child.parentElement).toBe(content);
+        expect(content.parentElement).toBe(viewport);
+        expect(viewport.parentElement).toBe(host);
+        expect(instance.elements().viewport).toBe(viewport);
+        expect(instance.elements().content).toBe(content);
+        expect(viewport.getAttribute('data-overlayscrollbars-viewport')).toContain('keptValue');
+
+        instance.destroy();
+        expect(viewport.hasAttribute('data-overlayscrollbars-viewport')).toBe(false);
+        host.remove();
+      });
+    });
+
     describe('elements', () => {
       test('get elements', () => {
         const osInstance = OverlayScrollbars(div, {});
