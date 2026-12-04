@@ -3,6 +3,7 @@ import type {
   InitializationTargetElement,
   InitializationTargetObject,
 } from '../../initialization';
+import type { NodeElementTarget, NodeElementTargetCollection } from '../../support/dom/types';
 import {
   isHTMLElement,
   appendChildren,
@@ -31,6 +32,7 @@ import {
   strOverflowY,
   swallowFocusEvents,
   concat,
+  createOrKeepArray,
   EventListenerTarget,
 } from '../../support';
 import {
@@ -200,6 +202,25 @@ export const createStructureSetupElements = (
       appendChildren(parent(elm), contents(elm));
       removeElements(elm);
     };
+    // Appends only the nodes which aren't children of the parent already.
+    // Appending a child again takes it out of the document and puts it back: its whole subtree
+    // loses its computed styles and layout, running animations restart and the focus is lost.
+    const appendMissingChildren = (
+      parentElm: NodeElementTarget,
+      children: NodeElementTargetCollection
+    ) =>
+      appendChildren(
+        parentElm,
+        createOrKeepArray<NodeElementTarget>(children).filter(
+          (child) => child && child.parentNode !== parentElm
+        )
+      );
+    const focusElementIfNotFocused = (elm: Element | null | undefined) => {
+      // focusing forces the browser to update styles and layout, even if the element is focused already
+      if (getFocusedElement() !== elm) {
+        focusElement(elm);
+      }
+    };
     const tabIndexStr = 'tabindex';
     const originalViewportTabIndex = getAttr(_viewport, tabIndexStr);
     // wrapping / unwrapping will cause the focused element to blur, this should prevent those events to surface
@@ -220,10 +241,10 @@ export const createStructureSetupElements = (
       }
     }
 
-    appendChildren(contentSlot, targetContents);
-    appendChildren(_host, _padding);
-    appendChildren(_padding || _host, !viewportIsTarget && _viewport);
-    appendChildren(_viewport, _content);
+    appendMissingChildren(contentSlot, targetContents);
+    appendMissingChildren(_host, _padding);
+    appendMissingChildren(_padding || _host, !viewportIsTarget && _viewport);
+    appendMissingChildren(_viewport, _content);
 
     push(destroyFns, [
       undoInitSwallowFocusEvents,
@@ -259,7 +280,7 @@ export const createStructureSetupElements = (
           unwrap(_padding);
         }
 
-        focusElement(destroyFocusElement);
+        focusElementIfNotFocused(destroyFocusElement);
         undoDestroySwallowFocusEvents();
       },
     ]);
@@ -271,7 +292,7 @@ export const createStructureSetupElements = (
 
     // keep the original focused element focused except when
     // the target is body and viewport is not target, then shift the focus to the viewport element
-    focusElement(
+    focusElementIfNotFocused(
       !viewportIsTarget && isBody && initActiveElm === _target && docWnd.top === docWnd
         ? _viewport
         : initActiveElm

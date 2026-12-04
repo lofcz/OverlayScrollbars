@@ -107,20 +107,26 @@ export const createSetups = (
     structureSetupElements,
     structureSetupState,
     getCurrentOption,
+    instanceState,
     (observersUpdateHints) => {
       update({}, observersUpdateHints);
     }
   );
-  const [scrollbarsSetupCreate, scrollbarsSetupUpdate, , scrollbarsSetupElements, scrollbarsForceHidden] =
-    createScrollbarsSetup(
-      target,
-      options,
-      instanceState,
-      observersSetupState,
-      structureSetupState,
-      structureSetupElements,
-      onScroll
-    );
+  const [
+    scrollbarsSetupCreate,
+    scrollbarsSetupUpdate,
+    ,
+    scrollbarsSetupElements,
+    scrollbarsForceHidden,
+  ] = createScrollbarsSetup(
+    target,
+    options,
+    instanceState,
+    observersSetupState,
+    structureSetupState,
+    structureSetupElements,
+    onScroll
+  );
 
   const updateHintsAreTruthy = (hints: SetupUpdateHints) =>
     keys(hints).some((key) => !!hints[key as keyof typeof hints]);
@@ -196,10 +202,16 @@ export const createSetups = (
           instanceState._destroyed = true;
         },
       ];
-      const revertScrollObscuringStyles = _removeScrollObscuringStyles();
 
-      scrollElementTo(_scrollOffsetElement, initialScroll);
-      revertScrollObscuringStyles();
+      // The scroll offset element starts at the offset the original one had.
+      // Without an offset there is nothing to restore: an element which wasn't scrolled is at
+      // zero, and assigning a scroll offset forces the browser to update styles and layout.
+      if (initialScroll.x || initialScroll.y) {
+        const revertScrollObscuringStyles = _removeScrollObscuringStyles();
+
+        scrollElementTo(_scrollOffsetElement, initialScroll);
+        revertScrollObscuringStyles();
+      }
 
       return bind(runEachAndClear, destroyFns);
     },

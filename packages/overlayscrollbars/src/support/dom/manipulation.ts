@@ -17,6 +17,24 @@ export const removeElements = (nodes: NodeElementTargetCollection): void => {
 };
 
 /**
+ * Inserts the given children at the start of the given Node.
+ * @param node The Node to which the children shall be prepended.
+ * @param children The Nodes which shall be prepended.
+ * @returns A function which removes the inserted nodes.
+ */
+export const prependChildren = (node: NodeElementTarget, children: NodeElementTargetCollection) =>
+  bind(
+    removeElements,
+    node &&
+      children &&
+      each(createOrKeepArray(children), (child) => {
+        if (child) {
+          node.insertBefore(child, node.firstChild);
+        }
+      })
+  );
+
+/**
  * Appends the given children at the end of the given Node.
  * @param node The Node to which the children shall be appended.
  * @param children The Nodes which shall be appended.

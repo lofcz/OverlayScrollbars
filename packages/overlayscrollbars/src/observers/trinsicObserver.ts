@@ -8,7 +8,7 @@ import {
   createCache,
   push,
   IntersectionObserverConstructor,
-  appendChildren,
+  prependChildren,
   bind,
 } from '../support';
 
@@ -79,7 +79,9 @@ export const createTrinsicObserver = (
         onSizeChanged();
       }
 
-      return bind(runEachAndClear, push(destroyFns, appendChildren(target, trinsicObserver)));
+      // the observer is the first child of the target: the structure elements follow it and
+      // elements which are a part of the structure already can stay where they are
+      return bind(runEachAndClear, push(destroyFns, prependChildren(target, trinsicObserver)));
     },
     () =>
       intersectionObserverInstance &&
