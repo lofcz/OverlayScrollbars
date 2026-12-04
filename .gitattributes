@@ -1,5 +1,7 @@
 * text=auto eol=crlf
 *.sh text eol=lf
 *.bash text eol=lf
+# Executable scripts start with a shebang line, which does not run with a CRLF ending.
+local/*/bin/* text eol=lf
 
 website/** linguist-documentation
