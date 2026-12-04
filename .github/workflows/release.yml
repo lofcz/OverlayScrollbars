@@ -2,12 +2,9 @@ name: Release
 
 # Publishes the fork's packages to npm: @lofcz/overlayscrollbars and @lofcz/overlayscrollbars-react.
 # The versions come from the package.json files; a version which is on npm already is skipped.
-# Authentication: npm trusted publishing (OIDC) for this workflow, or the NPM_TOKEN secret if it is set.
-# Runs for a pushed tag `lofcz-v<version>` (the default branch mirrors upstream and does not have this file).
+# Authentication: npm trusted publishing (OIDC). Set up once with `bash scripts/setup-npm-trust.sh`.
+# Release with: gh workflow run release.yml -R lofcz/OverlayScrollbars
 on:
-  push:
-    tags:
-      - 'lofcz-v*'
   workflow_dispatch:
 
 permissions:
@@ -41,13 +38,6 @@ jobs:
         run: npm run build:os && npm run build:react
       - name: Run Unit Tests
         run: npm run vitest:dom --workspace=overlayscrollbars && npm run vitest:node --workspace=overlayscrollbars
-      - name: Use the npm token if there is one
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" >> "$HOME/.npmrc"
-          fi
       - name: Publish
         run: |
           publish() {
@@ -56,7 +46,7 @@ jobs:
             if npm view "$name@$version" version > /dev/null 2>&1; then
               echo "$name@$version is on npm already"
             else
-              npm publish "./$1" --access public
+              npm publish "./$1" --provenance --access public
             fi
           }
           publish packages/overlayscrollbars/dist

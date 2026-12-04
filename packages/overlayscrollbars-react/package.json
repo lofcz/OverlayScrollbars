@@ -9,7 +9,7 @@
   "bugs": "https://github.com/KingSora/OverlayScrollbars/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/KingSora/OverlayScrollbars.git",
+    "url": "https://github.com/lofcz/OverlayScrollbars.git",
     "directory": "packages/overlayscrollbars-react"
   },
   "keywords": [
