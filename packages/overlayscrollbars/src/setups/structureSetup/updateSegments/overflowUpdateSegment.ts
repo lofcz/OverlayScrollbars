@@ -15,6 +15,8 @@ import {
   mathMax,
   getWindowSize,
   addRemoveAttrClass,
+  setAttrs,
+  removeAttrs,
   setStyles,
   strVisible,
   strHidden,
@@ -43,7 +45,7 @@ import {
   dataValueNoClipping,
   dataValueViewportScrollbarHidden,
   dataAttributePadding,
-  dataValueViewportNoContent,
+  dataAttributeViewportNoContent,
   dataValueViewportMeasuring,
   dataValueViewportContentOverflow,
   dataValueViewportNoScrollbars,
@@ -165,7 +167,7 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
         _once: true,
       }
     );
-    const removeNoContent = _viewportAddRemoveClass(dataValueViewportNoContent, true);
+    setAttrs(_viewport, dataAttributeViewportNoContent, '');
 
     scrollElementTo(_scrollOffsetElement, {
       x: 0,
@@ -212,7 +214,7 @@ export const createOverflowUpdateSegment: CreateStructureUpdateSegment = (
           : negativeScroll.y,
     };
 
-    removeNoContent();
+    removeAttrs(_viewport, dataAttributeViewportNoContent);
     removeContentOverflow();
 
     scrollElementTo(_scrollOffsetElement, originalScrollOffset);

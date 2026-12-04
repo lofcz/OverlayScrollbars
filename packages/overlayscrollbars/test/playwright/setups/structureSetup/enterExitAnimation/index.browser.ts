@@ -2,7 +2,7 @@ import '~/index.scss';
 import './index.scss';
 import './handleEnvironment';
 import { OverlayScrollbars } from '~/overlayscrollbars';
-import { dataAttributeViewport, dataValueViewportNoContent } from '~/classnames';
+import { dataAttributeViewportNoContent } from '~/classnames';
 import { ScrollbarsHidingPlugin } from '~/plugins';
 import { setTestResult, timeout } from '@~local/browser-testing';
 import should from 'should';
@@ -39,32 +39,13 @@ startBtn.addEventListener('click', async () => {
 
     const { viewport } = osInstance.elements();
     const mutationObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        const oldValue = mutation.oldValue || '';
-        const newValue = viewport.getAttribute(dataAttributeViewport) || '';
-
-        const oldValueSplit = oldValue.split(' ');
-        const newValueSplit = newValue.split(' ');
-
-        try {
-          should.ok(
-            !oldValueSplit.includes(dataValueViewportNoContent),
-            "Viewport is not in 'noContent' mode"
-          );
-          should.ok(
-            !newValueSplit.includes(dataValueViewportNoContent),
-            "Viewport is not in 'noContent' mode"
-          );
-        } catch (error) {
-          // @ts-ignore
-          const message = (error || {})?.message || 'Unexpected Error';
-          errors.push(new Error(message));
-        }
+      // the attribute exists only during the 'noContent' mode: every change of it is this mode
+      mutations.forEach(() => {
+        errors.push(new Error("Viewport is not in 'noContent' mode"));
       });
     });
-    mutationObserver.observe(osInstance.elements().viewport, {
-      attributeFilter: [dataAttributeViewport],
-      attributeOldValue: true,
+    mutationObserver.observe(viewport, {
+      attributeFilter: [dataAttributeViewportNoContent],
       attributes: true,
     });
 

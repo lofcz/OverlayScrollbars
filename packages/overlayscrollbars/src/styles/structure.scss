@@ -42,6 +42,18 @@ html[data-overlayscrollbars-body] > body {
   border: none;
   z-index: 0;
 }
+// The arranged size of the viewport is passed to its `::before` element through these custom properties.
+// Custom properties are inherited by default: defining or changing them would recalculate the styles
+// of all elements inside the viewport. Registered as not inherited only the viewport is restyled,
+// and the `::before` element asks for the values of the viewport explicitly.
+@property --os-vaw {
+  syntax: '*';
+  inherits: false;
+}
+@property --os-vah {
+  syntax: '*';
+  inherits: false;
+}
 [data-overlayscrollbars-viewport] {
   &:not([data-overlayscrollbars]) {
     --os-vaw: 0;
@@ -54,6 +66,8 @@ html[data-overlayscrollbars-body] > body {
   }
 
   &[data-overlayscrollbars-viewport~='arrange']::before {
+    --os-vaw: inherit;
+    --os-vah: inherit;
     content: '';
     position: absolute;
     pointer-events: none;
@@ -80,6 +94,17 @@ html[data-overlayscrollbars-body] > body {
 /**
  * viewport overflow:
  */
+// The overflow of the viewport is switched through these custom properties.
+// Custom properties are inherited by default: every switch would recalculate the styles of
+// all elements inside the viewport. Registered as not inherited, a switch restyles the viewport only.
+@property --os-viewport-overflow-x {
+  syntax: '*';
+  inherits: false;
+}
+@property --os-viewport-overflow-y {
+  syntax: '*';
+  inherits: false;
+}
 [data-overlayscrollbars-viewport] {
   --os-viewport-overflow-x: hidden;
   --os-viewport-overflow-y: hidden;
@@ -114,14 +139,18 @@ html[data-overlayscrollbars-body] > body {
 /**
  * viewport state modifiers:
  */
+// The "no content" mode is an attribute on its own and not a value of the viewport attribute:
+// its styles select all children of the viewport, and browsers invalidate styles by attribute name.
+// As a value, every change of the viewport attribute (a changed overflow for example) would
+// recalculate the styles of all elements inside the viewport.
 // use `:not(#osFakeId)` to increase specificity
-[data-overlayscrollbars-viewport~='noContent']:not(#osFakeId) {
+[data-overlayscrollbars-viewport-nocontent]:not(#osFakeId) {
   font-size: 0 !important;
   line-height: 0 !important;
 }
-[data-overlayscrollbars-viewport~='noContent']:not(#osFakeId)::before,
-[data-overlayscrollbars-viewport~='noContent']:not(#osFakeId)::after,
-[data-overlayscrollbars-viewport~='noContent']:not(#osFakeId) > *:not(#osFakeId) {
+[data-overlayscrollbars-viewport-nocontent]:not(#osFakeId)::before,
+[data-overlayscrollbars-viewport-nocontent]:not(#osFakeId)::after,
+[data-overlayscrollbars-viewport-nocontent]:not(#osFakeId) > *:not(#osFakeId) {
   display: none !important;
   position: absolute !important;
   width: 1px !important;
@@ -133,7 +162,7 @@ html[data-overlayscrollbars-body] > body {
   white-space: nowrap !important;
   border-width: 0 !important;
 }
-[data-overlayscrollbars-viewport~='noContent'][data-overlayscrollbars-viewport~='contentOverflow']:not(
+[data-overlayscrollbars-viewport-nocontent][data-overlayscrollbars-viewport~='contentOverflow']:not(
     #osFakeId
   )::after {
   // use ::after over ::before because "arrange mode" already uses ::before

@@ -27,7 +27,11 @@ export const dataValueViewportArrange = 'arrange';
 export const dataValueViewportMeasuring = 'measuring';
 export const dataValueViewportScrolling = 'scrolling';
 export const dataValueViewportScrollbarHidden = 'scrollbarHidden';
-export const dataValueViewportNoContent = 'noContent';
+// The "no content" mode isn't a value of the viewport attribute but an attribute on its own:
+// its styles select all children of the viewport, and browsers invalidate styles by attribute name.
+// As a value, every change of the viewport attribute (a changed overflow for example) would
+// recalculate the styles of all elements inside the viewport.
+export const dataAttributeViewportNoContent = `${dataAttributeViewport}-nocontent`;
 export const dataValueViewportNoScrollbars = 'noScrollbars';
 export const dataValueViewportContentOverflow = 'contentOverflow';
 
