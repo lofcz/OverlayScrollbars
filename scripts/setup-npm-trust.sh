@@ -2,8 +2,8 @@
 # One-time setup: lets .github/workflows/release.yml publish the fork's packages to npm
 # through trusted publishing (OIDC), without a token.
 #
-# Run in your terminal:  bash scripts/setup-npm-trust.sh
-# npm login and npm trust open a browser for your 2FA confirmation.
+# Run:  bash scripts/setup-npm-trust.sh
+# npm login and npm trust print a link to open in a browser for your 2FA confirmation.
 set -euo pipefail
 
 REPO="lofcz/OverlayScrollbars"
@@ -16,11 +16,6 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   echo "Trusts $REPO's $WORKFLOW to publish: ${PACKAGES[*]}"
   echo "Requires npm >= 11.15 and an interactive terminal. A matching trust is skipped."
   exit 0
-fi
-
-if [[ ! -t 0 || ! -t 1 ]]; then
-  echo "Run this script in your terminal so you can complete npm's browser/2FA prompts." >&2
-  exit 1
 fi
 
 node -e '
